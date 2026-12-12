@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Poêle Casa</title>
+  <link rel="stylesheet" href="css/historique.css">
+  <link rel="stylesheet" href="css/poele.css">
+</head>
+<body>
+  <main>
+    <nav class="pages" aria-label="Pages">
+      <a href="index.html">Température</a>
+      <a href="humidity.html">Humidité</a>
+      <a href="thermostat.html">Thermostat</a>
+      <a href="poele.html" aria-current="page">Poêle</a>
+    </nav>
+
+    <section class="carte reserve" id="reserve" aria-labelledby="titre-reserve">
+      <h2 id="titre-reserve">Pellets</h2>
+      <div class="message" id="message">Chargement…</div>
+      <div id="reserve-contenu" hidden>
+        <div class="hero">
+          <div class="hero-valeur"><strong id="restant">–</strong><span id="restant-unite"></span></div>
+          <div class="hero-texte" id="restant-texte"></div>
+        </div>
+        <div class="jauge" id="jauge" role="img"><div class="jauge-plein" id="jauge-plein"></div></div>
+        <div class="jauge-legende" id="jauge-legende"></div>
+      </div>
+    </section>
+
+    <section class="carte" aria-labelledby="titre-kpi">
+      <h2 id="titre-kpi">Indicateurs</h2>
+      <dl class="kpi" id="kpi"></dl>
+      <p class="note" id="kpi-note"></p>
+    </section>
+
+    <section class="carte" aria-labelledby="titre-serie">
+      <div class="entete">
+        <h2 id="titre-serie">Salon et poêle</h2>
+        <div class="periodes" id="periodes" role="group" aria-label="Période">
+          <button type="button" data-jours="1">24 h</button>
+          <button type="button" data-jours="3">3 jours</button>
+          <button type="button" data-jours="7">7 jours</button>
+        </div>
+      </div>
+      <div class="graphe" id="serie"></div>
+      <div class="legende" id="serie-legende">
+        <span><i class="cle-courbe"></i>Température du salon</span>
+        <span><i class="cle-consigne"></i>Consigne planifiée</span>
+        <span><i class="cle-marche"></i>Poêle en marche</span>
+        <span><i class="cle-recharge"></i>Rechargement</span>
+      </div>
+    </section>
+
+    <section class="carte" aria-labelledby="titre-pleins">
+      <h2 id="titre-pleins">Pleins</h2>
+      <p class="note">Heures de marche de chaque plein, par niveau de puissance ; le gris compte l'allumage et l'arrêt.</p>
+      <div class="graphe" id="pleins"></div>
+      <div class="legende" id="pleins-legende"></div>
+    </section>
+
+    <section class="carte" aria-labelledby="titre-marches">
+      <h2 id="titre-marches">Marches du poêle</h2>
+      <div class="tableau-conteneur">
+        <table class="tableau" id="marches">
+          <thead>
+            <tr>
+              <th scope="col">Début</th>
+              <th scope="col" class="num">Durée</th>
+              <th scope="col" class="num">Salon au début</th>
+              <th scope="col" class="num">Pic</th>
+              <th scope="col" class="num">Montée</th>
+              <th scope="col" class="num">Au-dessus de la consigne</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+  <div class="infobulle" id="infobulle" role="status" hidden></div>
+  <script src="js/poele.js"></script>
+</body>
+</html>
