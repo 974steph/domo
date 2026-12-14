@@ -172,7 +172,9 @@
       ["Par heure de marche", kpi.kg_par_h, 2, "kg/h", "Trop fort si le bac n'était pas vide avant le rechargement."],
       ["Pour monter d'un degré", kpi.kg_par_degre, 2, "kg/°C", "kg par heure ÷ (montée + déperdition) : ordre de grandeur, à confirmer avec la température extérieure.", true],
       ["Allumages", kpi.allumages_par_jour, 1, "par jour", "Moyenne sur 7 jours."],
-      ["Coût d'un allumage", kpi.cout_allumage_h, 2, "h de compteur", "Heures du compteur hors niveaux de puissance, par allumage."],
+      ["Coût d'un allumage", kpi.cout_allumage_h, 2, "h de compteur", "Heures du compteur hors niveaux de puissance, par allumage (allumage et arrêt ensemble)."],
+      ["Phase d'allumage", kpi.allumage_min, 0, "min", "Durée moyenne de l'allumage : le poêle consomme des pellets sans chauffer la pièce."],
+      ["Phase d'arrêt", kpi.arret_min, 0, "min", "Durée moyenne de l'arrêt : plus de pellets amenés, le foyer chauffe encore."],
       ["Marches courtes", kpi.marches_courtes_pct, 0, "% (moins d'1 h)", "Part des marches de moins d'une heure sur 7 jours."],
       ["Au-dessus de la consigne", kpi.depassement_cch_7j, 1, "°C·h sur 7 j", "Chaleur au-dessus de la consigne planifiée, poêle allumé."],
       ["Niveau 1", kpi.part_niveau1 == null ? null : kpi.part_niveau1 * 100, 0, "% des heures", "Part des heures de marche au niveau de puissance le plus bas."],
@@ -365,7 +367,16 @@
     const parNiveau = plein.par_puissance_h;
     if (!parNiveau) return [{ cle: HORS_PUISSANCE, nom: "Total", heures: plein.heures_marche }];
     const segments = parNiveau.map((h, i) => ({ cle: NIVEAUX[i], nom: `Niveau ${i + 1}`, heures: h || 0 }));
-    if (plein.hors_puissance_h > 0) segments.push({ cle: HORS_PUISSANCE, nom: "Allumage et arrêt", heures: plein.hors_puissance_h });
+    const hors = plein.hors_puissance_h || 0;
+    if (plein.allumage_h != null && plein.arret_h != null) {
+      // L'allumage consomme sans chauffer ; à l'arrêt, le foyer chauffe encore : deux conséquences distinctes.
+      segments.push({ cle: "allumage", nom: "Allumage", heures: plein.allumage_h, decimales: 1 });
+      segments.push({ cle: "arret", nom: "Arrêt", heures: plein.arret_h, decimales: 1 });
+      const reste = hors - plein.allumage_h - plein.arret_h;
+      if (reste > 0.05) segments.push({ cle: HORS_PUISSANCE, nom: "Autre hors niveaux", heures: reste, decimales: 1 });
+    } else if (hors > 0) {
+      segments.push({ cle: HORS_PUISSANCE, nom: "Allumage et arrêt", heures: hors, decimales: 1 });
+    }
     return segments.filter((segment) => segment.heures > 0);
   }
 
@@ -404,7 +415,7 @@
         const dernier = i === segments.length - 1;
         const forme = creer("path", { class: "segment", d: formeSegment(position, haut, w, epaisseur, dernier ? 4 : 0), tabindex: "0" }, svg);
         forme.style.fill = `var(--${segment.cle})`;
-        const lignes = [{ nom: segment.nom, valeur: `${nombre(segment.heures, 0)} h`, couleur: `var(--${segment.cle})` }];
+        const lignes = [{ nom: segment.nom, valeur: `${nombre(segment.heures, segment.decimales || 0)} h`, couleur: `var(--${segment.cle})` }];
         const survol = (evenement) => montrerInfobulle(evenement, `${date(plein.debut, false)} → ${date(plein.fin, false)}`, lignes);
         forme.addEventListener("pointermove", survol);
         forme.addEventListener("pointerleave", cacherInfobulle);
@@ -419,14 +430,19 @@
       texte(svg, position + 8, haut + 16, resume, { class: "rang-valeur" });
     });
 
-    const vus = new Set(pleins.flatMap((plein) => segmentsDuPlein(plein).map((segment) => segment.cle + "|" + segment.nom)));
-    for (const [cle, nom] of [...NIVEAUX.map((c, i) => [c, `Niveau ${i + 1}`]), [HORS_PUISSANCE, "Allumage et arrêt"]]) {
-      if (![...vus].some((v) => v.startsWith(cle + "|"))) continue;
+    // Légende : les couleurs réellement tracées, dans l'ordre des niveaux puis des phases.
+    const vus = new Map();
+    for (const plein of pleins) {
+      for (const segment of segmentsDuPlein(plein)) vus.set(`${segment.cle}|${segment.nom}`, segment);
+    }
+    const ordre = [...NIVEAUX, "allumage", "arret", HORS_PUISSANCE];
+    const entrees = [...vus.values()].sort((a, b) => ordre.indexOf(a.cle) - ordre.indexOf(b.cle));
+    for (const segment of entrees) {
       const entree = document.createElement("span");
       const cleCouleur = document.createElement("i");
       cleCouleur.className = "cle-niveau";
-      cleCouleur.style.background = `var(--${cle})`;
-      entree.append(cleCouleur, nom);
+      cleCouleur.style.background = `var(--${segment.cle})`;
+      entree.append(cleCouleur, segment.nom);
       el.pleinsLegende.appendChild(entree);
     }
   }
