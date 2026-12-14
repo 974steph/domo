@@ -1,7 +1,8 @@
 "use strict";
 
 // Tableau de bord du poêle : lit data/poele.json (produit par l'historian) et trace des graphiques SVG.
-// Réserve de pellets, indicateurs, température du salon avec les marches du poêle, pleins, marches.
+// Réserve de pellets, indicateurs, sacs par semaine et par mois, température du salon avec les marches
+// du poêle, pleins, marches.
 (function () {
   const REFRESH_MS = 5 * 60 * 1000;
   const SVG = "http://www.w3.org/2000/svg";
@@ -26,6 +27,9 @@
     pleins: document.getElementById("pleins"),
     pleinsLegende: document.getElementById("pleins-legende"),
     marches: document.querySelector("#marches tbody"),
+    sacsNote: document.getElementById("sacs-note"),
+    sacsSemaines: document.querySelector("#sacs-semaines tbody"),
+    sacsMois: document.querySelector("#sacs-mois tbody"),
     infobulle: document.getElementById("infobulle"),
   };
 
@@ -162,6 +166,9 @@
     const definitions = [
       ["Autonomie d'un plein", kpi.autonomie_h, 1, "h de marche", "Heures de marche entre deux rechargements."],
       ["Consommation", kpi.kg_par_jour, 1, "kg par jour", "Quantité ajoutée au rechargement ÷ jours écoulés."],
+      ["Durée d'un sac", kpi.jours_par_sac, 1, "jours", "Jours écoulés entre deux rechargements (moyenne des derniers pleins)."],
+      ["Durée d'un sac, rythme actuel", kpi.jours_par_sac_rythme, 1, "jours", "Un sac ÷ la consommation des 7 derniers jours (heures de marche × kg par heure).", true],
+      ["Sacs par semaine", kpi.sacs_par_semaine, 1, "sacs", "Rythme des 7 derniers jours (heures de marche × kg par heure ÷ sac).", true],
       ["Par heure de marche", kpi.kg_par_h, 2, "kg/h", "Trop fort si le bac n'était pas vide avant le rechargement."],
       ["Pour monter d'un degré", kpi.kg_par_degre, 2, "kg/°C", "kg par heure ÷ (montée + déperdition) : ordre de grandeur, à confirmer avec la température extérieure.", true],
       ["Allumages", kpi.allumages_par_jour, 1, "par jour", "Moyenne sur 7 jours."],
@@ -424,6 +431,49 @@
     }
   }
 
+  // ------------------------------------------------------------------ sacs par semaine et par mois
+
+  function libelleSemaine(debut) {
+    return new Date(`${debut}T12:00:00`).toLocaleDateString("fr-FR", { day: "numeric", month: "short" });
+  }
+
+  function libelleMois(debut) {
+    return new Date(`${debut}-15T12:00:00`).toLocaleDateString("fr-FR", { month: "long", year: "numeric" });
+  }
+
+  function ecart(pourcent) {
+    if (pourcent == null) return "–";
+    return `${pourcent > 0 ? "+" : pourcent < 0 ? "−" : ""}${Math.abs(pourcent)} %`;
+  }
+
+  function remplirSacs(corps, periodes, libelle) {
+    corps.replaceChildren();
+    for (const periode of periodes.slice().reverse()) {
+      const ligne = corps.insertRow();
+      if (periode.en_cours) ligne.classList.add("partielle");
+      const cellules = [
+        libelle(periode.debut),
+        periode.heures == null ? "–" : `${nombre(periode.heures, 0)} h`,
+        nombre(periode.sacs_estimes, 1),
+        nombre(periode.sacs_recharges, 1),
+        ecart(periode.variation_pct),
+      ];
+      cellules.forEach((contenu, i) => {
+        const cellule = ligne.insertCell();
+        cellule.textContent = contenu;
+        if (i > 0) cellule.className = "num";
+      });
+    }
+  }
+
+  function dessinerSacs(donnees) {
+    const sacs = donnees.sacs;
+    if (!sacs) return;
+    el.sacsNote.textContent = `Un sac = ${nombre(sacs.sac_kg, 0)} kg (la quantité de chaque rechargement signalé).`;
+    remplirSacs(el.sacsSemaines, sacs.semaines || [], libelleSemaine);
+    remplirSacs(el.sacsMois, sacs.mois || [], libelleMois);
+  }
+
   // ------------------------------------------------------------------ marches
 
   function dessinerMarches(donnees) {
@@ -468,6 +518,7 @@
     }
     dessinerReserve(donnees);
     dessinerIndicateurs(donnees);
+    dessinerSacs(donnees);
     dessinerSerie(donnees);
     dessinerPleins(donnees);
     dessinerMarches(donnees);

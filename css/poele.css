@@ -25,6 +25,13 @@ h2 {
 
 .entete h2 { margin: 0; }
 
+.sous-titre {
+  margin: 16px 0 6px;
+  color: var(--discret);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
 .note {
   margin: 0 0 12px;
   color: var(--discret);
@@ -231,6 +238,12 @@ h2 {
 .tableau .courte td:nth-child(2)::after {
   content: " courte";
   color: var(--discret);
+  font-size: 0.75rem;
+}
+
+.tableau .partielle td:first-child::after {
+  content: " en cours";
+  color: var(--poele);
   font-size: 0.75rem;
 }
 
