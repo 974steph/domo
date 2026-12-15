@@ -183,7 +183,7 @@
       ["Phase d'allumage", kpi.allumage_min, 0, "min", "Durée moyenne de l'allumage : le poêle consomme des pellets sans chauffer la pièce."],
       ["Phase d'arrêt", kpi.arret_min, 0, "min", "Durée moyenne de l'arrêt : plus de pellets amenés, le foyer chauffe encore."],
       ["Marches courtes", kpi.marches_courtes_pct, 0, "% (moins d'1 h)", "Part des marches de moins d'une heure sur 7 jours."],
-      ["Confort", kpi.confort_2h_pct, 0, kpi.confort_2h_pct == null ? "" : `% sur 2 h ${verdictConfort(kpi.confort_2h_pct)}`, "Part des 2 dernières heures où le salon atteignait 19 °C (20 °C de 18 h à 22 h 30). 😄 95 % et plus ; 🙂 75 à 95 ; 😐 50 à 75 ; 🥶 moins de 50."],
+      ["Confort", kpi.confort_2h_pct == null ? null : verdictConfort(kpi.confort_2h_pct), 0, "", `${kpi.confort_2h_pct == null ? "" : `${kpi.confort_2h_pct} % des 2 dernières heures. `}Part du temps où le salon atteint 19 °C (20 °C de 18 h à 22 h 30). 😄 95 % et plus ; 🙂 75 à 95 ; 😐 50 à 75 ; 🥶 moins de 50.`],
       ["Niveau 1", kpi.part_niveau1 == null ? null : kpi.part_niveau1 * 100, 0, "% des heures", "Part des heures de marche au niveau de puissance le plus bas."],
       ["Montée", kpi.montee_c_h, 1, "°C/h", "Gain du salon pendant la première heure de marche."],
       ["Déperdition", kpi.deperdition_c_h, 2, "°C/h", "Baisse du salon quand le poêle est éteint depuis plusieurs heures."],
@@ -196,8 +196,9 @@
       const dt = document.createElement("dt");
       dt.textContent = nom;
       const dd = document.createElement("dd");
-      dd.textContent = nombre(valeur, decimales);
-      if (valeur != null) {
+      dd.textContent = typeof valeur === "string" ? valeur : nombre(valeur, decimales);
+      if (typeof valeur === "string") dd.className = "emoticone";
+      else if (valeur != null) {
         const petit = document.createElement("small");
         petit.textContent = unite;
         dd.appendChild(petit);
