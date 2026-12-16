@@ -11,6 +11,7 @@
   --arret: #8b93a1;
   --hors: #c3c9d3;
   --piste: #dbe7fa;
+  --piste-temps: #fde7d6;
 }
 
 .carte { margin-bottom: 16px; }
@@ -90,6 +91,32 @@ h2 {
   font-size: 0.85rem;
   font-variant-numeric: tabular-nums;
 }
+
+/* Temps restant avant le bac vide : une jauge qui se vide, comme celle des heures de marche */
+
+.temps {
+  margin-top: 22px;
+  padding-top: 14px;
+  border-top: 1px solid var(--trait);
+}
+
+.temps-jauge {
+  height: 14px;
+  margin-top: 0;
+  background: var(--piste-temps);
+}
+
+.temps-jauge .jauge-plein { background: var(--poele); }
+
+.temps-legende {
+  display: flex;
+  flex-direction: column;
+  margin-top: 6px;
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.temps-legende span { color: var(--discret); }
 
 /* Indicateurs */
 

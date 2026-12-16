@@ -20,6 +20,10 @@
     jauge: document.getElementById("jauge"),
     jaugePlein: document.getElementById("jauge-plein"),
     jaugeLegende: document.getElementById("jauge-legende"),
+    temps: document.getElementById("temps"),
+    tempsJauge: document.getElementById("temps-jauge"),
+    tempsPlein: document.getElementById("temps-plein"),
+    tempsFin: document.getElementById("temps-fin"),
     kpi: document.getElementById("kpi"),
     kpiNote: document.getElementById("kpi-note"),
     periodes: document.getElementById("periodes"),
@@ -136,7 +140,8 @@
     }
     el.message.hidden = true;
     el.contenu.hidden = false;
-    const depuis = `Rechargé le ${date(actuel.depuis, true)} · ${nombre(actuel.heures_depuis, 0)} h de marche depuis`
+    dessinerTemps(actuel);
+    const depuis = `${nombre(actuel.heures_depuis, 0)} h de marche depuis le plein`
       + (actuel.allumages_depuis != null ? `, ${actuel.allumages_depuis} allumage${actuel.allumages_depuis > 1 ? "s" : ""}` : "");
     if (actuel.restant_h == null) {
       el.restant.textContent = nombre(actuel.heures_depuis, 0);
@@ -148,15 +153,34 @@
     }
     el.restant.textContent = `≈ ${nombre(actuel.restant_h, 0)}`;
     el.restantUnite.textContent = "h de marche restantes";
-    const jours = actuel.jours_restants == null ? "" : `soit environ ${nombre(actuel.jours_restants, 1)} jour${actuel.jours_restants >= 2 ? "s" : ""}`;
-    const fin = actuel.epuisement ? ` · bac vide vers le ${date(actuel.epuisement, true)}` : "";
-    el.restantTexte.textContent = jours + fin;
+    el.restantTexte.textContent = actuel.jours_restants == null ? "" : `soit environ ${nombre(actuel.jours_restants, 1)} jour${actuel.jours_restants >= 2 ? "s" : ""}`;
     const part = Math.min(1, Math.max(0, actuel.restant_h / actuel.plein_tenu_heures));
     el.jauge.hidden = false;
     el.jauge.setAttribute("aria-label", `Il reste environ ${Math.round(part * 100)} % d'un plein`);
     el.jaugePlein.style.width = `${Math.round(part * 100)}%`;
     el.jaugePlein.classList.toggle("bas", actuel.restant_h <= 2);
     el.jaugeLegende.textContent = `${depuis} · un plein tient ${nombre(actuel.plein_tenu_heures, 0)} h`;
+  }
+
+  // Durée prévue du sac en cours, en jours : du plein au bac vide estimé (null sans estimation).
+  function dureeSacEnCours(actuel) {
+    if (!actuel || !actuel.epuisement) return null;
+    return (new Date(actuel.epuisement).getTime() - new Date(actuel.depuis).getTime()) / (24 * 3600 * 1000);
+  }
+
+  // Temps restant avant le bac vide : une jauge qui se vide, pleine au rechargement, vide à l'épuisement estimé.
+  function dessinerTemps(actuel) {
+    const debut = new Date(actuel.depuis).getTime();
+    const fin = actuel.epuisement ? new Date(actuel.epuisement).getTime() : null;
+    if (fin == null || fin <= debut) {
+      el.temps.hidden = true;
+      return;
+    }
+    const part = Math.min(1, Math.max(0, (fin - Date.now()) / (fin - debut)));
+    el.temps.hidden = false;
+    el.tempsJauge.setAttribute("aria-label", `Temps restant avant le bac vide : environ ${Math.round(part * 100)} %`);
+    el.tempsPlein.style.width = `${Math.round(part * 100)}%`;
+    el.tempsFin.textContent = date(actuel.epuisement, true);
   }
 
   // ------------------------------------------------------------------ indicateurs
@@ -173,9 +197,9 @@
     const definitions = [
       ["Autonomie d'un plein", kpi.autonomie_h, 1, "h de marche", "Heures de marche entre deux rechargements."],
       ["Consommation", kpi.kg_par_jour, 1, "kg par jour", "Quantité ajoutée au rechargement ÷ jours écoulés."],
-      ["Durée d'un sac", kpi.jours_par_sac, 1, "jours", "Jours écoulés entre deux rechargements (moyenne des derniers pleins)."],
-      ["Durée d'un sac, rythme actuel", kpi.jours_par_sac_rythme, 1, "jours", "Un sac ÷ la consommation des 7 derniers jours (heures de marche × kg par heure).", true],
-      ["Sacs par semaine", kpi.sacs_par_semaine, 1, "sacs", "Rythme des 7 derniers jours (heures de marche × kg par heure ÷ sac).", true],
+      ["Durée d'un sac, moyenne", kpi.jours_par_sac, 1, "jours", "Jours écoulés entre deux rechargements (moyenne des derniers pleins)."],
+      ["Durée d'un sac, sac en cours", dureeSacEnCours(donnees.actuel), 1, "jours", "Du dernier rechargement au bac vide estimé (heures de marche restantes au rythme des 7 derniers jours).", true],
+      ["Sacs par semaine, 7 derniers jours", kpi.sacs_par_semaine, 1, "sacs", "Rythme des 7 derniers jours (heures de marche × kg par heure ÷ sac).", true],
       ["Par heure de marche", kpi.kg_par_h, 2, "kg/h", "Trop fort si le bac n'était pas vide avant le rechargement."],
       ["Pour monter d'un degré", kpi.kg_par_degre, 2, "kg/°C", "kg par heure ÷ (montée + déperdition) : ordre de grandeur, à confirmer avec la température extérieure.", true],
       ["Allumages", kpi.allumages_par_jour, 1, "par jour", "Moyenne sur 7 jours."],
