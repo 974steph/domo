@@ -192,9 +192,22 @@
     return "🥶";
   }
 
+  // Prochain démarrage : [heure, jour] (« aujourd'hui », « demain » ou la date), « En marche », ou null.
+  function prochainDemarrage(demarrage) {
+    if (!demarrage) return [null, ""];
+    if (demarrage.en_marche) return ["En marche", ""];
+    if (!demarrage.prevu) return [null, ""];
+    const moment = new Date(demarrage.prevu);
+    const jours = Math.round((new Date(moment).setHours(0, 0, 0, 0) - new Date().setHours(0, 0, 0, 0)) / (24 * 3600 * 1000));
+    const jour = jours <= 0 ? "aujourd'hui" : jours === 1 ? "demain" : date(demarrage.prevu);
+    return [heure(moment), jour];
+  }
+
   function dessinerIndicateurs(donnees) {
     const kpi = donnees.kpi;
+    const [demarrage, jourDemarrage] = prochainDemarrage(donnees.demarrage);
     const definitions = [
+      ["Prochain démarrage", demarrage, 0, jourDemarrage, "Heure à laquelle le service allumera le poêle si le salon garde sa température actuelle (préchauffe comprise) : une estimation, recalculée chaque minute."],
       ["Autonomie d'un plein", kpi.autonomie_h, 1, "h de marche", "Heures de marche entre deux rechargements."],
       ["Consommation", kpi.kg_par_jour, 1, "kg par jour", "Quantité ajoutée au rechargement ÷ jours écoulés."],
       ["Durée d'un sac, moyenne", kpi.jours_par_sac, 1, "jours", "Jours écoulés entre deux rechargements (moyenne des derniers pleins)."],
@@ -221,8 +234,8 @@
       dt.textContent = nom;
       const dd = document.createElement("dd");
       dd.textContent = typeof valeur === "string" ? valeur : nombre(valeur, decimales);
-      if (typeof valeur === "string") dd.className = "emoticone";
-      else if (valeur != null) {
+      if (typeof valeur === "string" && /\p{Extended_Pictographic}/u.test(valeur)) dd.className = "emoticone";
+      else if (valeur != null && unite) {
         const petit = document.createElement("small");
         petit.textContent = unite;
         dd.appendChild(petit);
