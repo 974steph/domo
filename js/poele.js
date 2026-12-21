@@ -207,7 +207,7 @@
     const kpi = donnees.kpi;
     const [demarrage, jourDemarrage] = prochainDemarrage(donnees.demarrage);
     const definitions = [
-      ["Prochain démarrage", demarrage, 0, jourDemarrage, "Heure à laquelle le service allumera le poêle si le salon garde sa température actuelle (préchauffe comprise) : une estimation, recalculée chaque minute."],
+      ["Prochain démarrage", demarrage, 0, jourDemarrage, "Heure à laquelle le service allumera le poêle si le salon refroidit au rythme prévu (refroidissement_prevision de poele.yaml), préchauffe comprise : une estimation, recalculée chaque minute."],
       ["Autonomie d'un plein", kpi.autonomie_h, 1, "h de marche", "Heures de marche entre deux rechargements."],
       ["Consommation", kpi.kg_par_jour, 1, "kg par jour", "Quantité ajoutée au rechargement ÷ jours écoulés."],
       ["Durée d'un sac, moyenne", kpi.jours_par_sac, 1, "jours", "Jours écoulés entre deux rechargements (moyenne des derniers pleins)."],
